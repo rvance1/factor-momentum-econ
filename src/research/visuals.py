@@ -13,7 +13,18 @@ class GraphConfig(pydantic.BaseModel):
     alpha: float = 0.7
 
 
-def graph(ports: pl.DataFrame, config: GraphConfig = GraphConfig()) -> None:
+def graph_signal_portfolios(signals: pl.DataFrame, config: GraphConfig = GraphConfig()) -> None:
+
+    ports = (
+        signals.group_by(["date", "signal"]).agg(
+            pl.col("ret").sum(),
+            pl.col("turnover").sum()
+        )
+        .pivot(on="signal", index="date")
+        .sort("date")
+        .rename({"ret_1":"winners", "ret_-1":"losers", "turnover_1":"t_winners", "turnover_-1":"t_losers"})
+    )
+    
     plt.figure(figsize=config.figsize)
     plt.title(config.title)
 
