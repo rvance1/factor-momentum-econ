@@ -40,7 +40,7 @@ def get_timeseries_signals(factor_returns: pl.DataFrame, lookback_window: int, s
 
         # Singal (Time-Series)
         .with_columns(
-            pl.col("ret_sum").truediv(pl.col("ret_sum").abs()).alias("signal"),
+            pl.when(pl.col("ret_sum") > 0).then(1).otherwise(-1).alias("signal")
         )
 
 
