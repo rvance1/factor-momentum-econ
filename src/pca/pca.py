@@ -60,5 +60,33 @@ class PCAEngine:
             )
         )
 
-    def transform(self, X):
-        pass
+    def transform_all(self, fitted_factor_returns: pl.DataFrame) -> pl.DataFrame:
+        date_keys = fitted_factor_returns.get_column("date_key").unique().sort()
+        
+        pc_return_chunks = []
+
+        for date in date_keys:
+            factor_returns_chunk = fitted_factor_returns.filter(pl.col("date_key").eq(date))
+            
+            X = (
+                factor_returns_chunk
+                .drop(["date_key", "lag_ret"])
+                .pivot(index="date", on="factor", values="ret")
+                .sort("date")
+                .drop("date")
+                .to_numpy()
+            )
+
+            Y = self.pca_object.transform(self.states[date]["components"], X)
+
+            # Package
+            dt_col = factor_returns_chunk.get_column("date").unique().sort()
+            renaming = {f"column_{i}": f"PC{i+1}" for i in range(Y.shape[1])}
+
+            pc_return_chunks.append(
+                pl.DataFrame(Y)
+                .insert_column(0, dt_col.alias("date"))
+                .rename(renaming)
+            )
+
+        return pl.concat(pc_return_chunks).sort("date")
