@@ -3,6 +3,8 @@ import matplotlib.pyplot as plt
 import matplotlib.dates as mdates
 
 import pydantic
+from .portfolio import get_portfolio_sharpe
+
 
 class PlotConfig(pydantic.BaseModel):
     title: str = "Factor Momentum Log Returns"
@@ -34,3 +36,5 @@ def plot_portfolios(ports: pl.DataFrame, config: PlotConfig = PlotConfig()) -> N
     plt.xticks(rotation=45)
     plt.tight_layout()
     plt.show()
+
+    print(f"Sharpe Ratio of Long-Short Portfolio: {get_portfolio_sharpe(ports):.2f}")
