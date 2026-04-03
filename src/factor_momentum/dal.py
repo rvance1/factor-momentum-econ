@@ -5,16 +5,21 @@ import numpy as np
 import sf_quant.data as sfd
 
 
+def get_factor_names() -> list[str]:    
+    """Get factor names."""
+    names = sfd.get_factor_names(type="style")
+    return [name for name in names if name not in ['USSLOWL_MOMENTUM', 'USSLOWL_BETA']]
+
+
 def get_factor_returns() -> pl.DataFrame:
     """Get factor returns data."""
 
     start = dt.date(2001,1,1) 
     end = dt.date(2026,1,1)
-    factor_names = sfd.get_factor_names(type="style")
+    factor_names = get_factor_names()
     factor_returns_raw = (sfd.load_factors(
         start, end, factor_names
         )
-        .drop(['USSLOWL_MOMENTUM', 'USSLOWL_BETA'])
         .unpivot(index="date", variable_name="factor", value_name="ret")
     )
 
@@ -35,3 +40,33 @@ def get_factor_returns() -> pl.DataFrame:
         pl.col("ret").shift(1).over("factor").alias("lag_ret")
     )
 )
+
+def construct_factor_covariance_matrix(date_: dt.date) -> pl.DataFrame:
+    # Load
+    factors = get_factor_names()
+    
+    fc_df = sfd.load_covariances_by_date(date_).drop("date")
+
+    # Sort headers and columns
+    fc_df = fc_df.select(["factor_1"] + factors)
+
+    fc_df = fc_df.filter(pl.col('factor_1').is_in(factors))
+
+    fc_df = fc_df.sort("factor_1")
+
+    # Convert from upper triangular to symetric
+    utm = fc_df.drop("factor_1").to_numpy()
+    cov_mat = np.where(np.isnan(utm), utm.T, utm)
+
+    # Package
+    cov_mat = pl.DataFrame(
+        {
+            "factor_1": factors,
+            **{col: cov_mat[:, idx] for idx, col in enumerate(factors)},
+        }
+    )
+
+    # Fill NaN (from Barra)
+    cov_mat = cov_mat.fill_nan(0)
+
+    return cov_mat

@@ -1,6 +1,9 @@
 import numpy as np
 import polars as pl
 
+from factor_momentum import construct_factor_covariance_matrix
+
+
 class PCAObject:
     def __init__(self, n_components=None):
         self.n_components = n_components
@@ -21,24 +24,41 @@ class PCAObject:
             self.components_ = self.components_[:, :self.n_components]
             self.explained_variance_ = self.explained_variance_[:self.n_components]
 
-    def transform(self, X):
-        if self.components_ is None:
-            raise ValueError("PCA has not been fitted yet.")
-        
+    @staticmethod
+    def transform(components, X):
         # Center the data
         X_centered = X - np.mean(X, axis=0)
         
         # Project the data onto the principal components
-        return np.dot(X_centered, self.components_)
+        return np.dot(X_centered, components)
 
 
 class PCAEngine:
     def __init__(self, n_components=None):
         self.n_components = n_components
         self.pca_object = PCAObject(n_components)
+        self.states = {}
 
-    def fit(self, X):
-        pass
+    def fit_rolling(self, factor_returns: pl.DataFrame, window_size: int = 22):
+        """Fit the PCA model to the factor returns df. Adds a column for the fitted date as a key to the states dict."""
+
+        dates_raw = factor_returns.get_column("date").unique().sort()
+        dates = [date for date, i in zip(dates_raw, np.arange(len(dates_raw))) if i%window_size == 0]
+        
+        for date in dates:
+            cov_mat = construct_factor_covariance_matrix(date_=date).drop("factor_1").to_numpy()
+            self.pca_object.fit_with_covariance_matrix(cov_mat)
+            self.states[date] = {"components": self.pca_object.components_, "explained_variance": self.pca_object.explained_variance_}
+
+        # Package dates into new column
+        dates_stack = pl.DataFrame({"date": dates}).with_columns(pl.col("date").alias("date_key"))
+
+        return (
+            factor_returns.join(dates_stack, on="date", how="left")
+            .with_columns(
+                pl.col("date_key").forward_fill().over("factor")
+            )
+        )
 
     def transform(self, X):
         pass
