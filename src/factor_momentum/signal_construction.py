@@ -35,7 +35,7 @@ def get_timeseries_signals(factor_returns: pl.DataFrame, lookback_window: int, s
 
         # Rolling Sum
         factor_returns.with_columns(
-            pl.col("lag_ret").rolling_sum(lookback_window).shift(shift).alias("ret_sum")
+            pl.col("lag_ret").rolling_sum(lookback_window).shift(shift).over("factor").alias("ret_sum")
         )
 
         # Singal (Time-Series)

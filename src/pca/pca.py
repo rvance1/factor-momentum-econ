@@ -27,7 +27,7 @@ class PCAObject:
     @staticmethod
     def transform(components, X):
         # Center the data
-        X_centered = X - np.mean(X, axis=0)
+        X_centered = X
         
         # Project the data onto the principal components
         return np.dot(X_centered, components)
