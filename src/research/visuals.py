@@ -38,3 +38,52 @@ def plot_portfolios(ports: pl.DataFrame, config: PlotConfig = PlotConfig()) -> N
     plt.show()
 
     print(f"Sharpe Ratio of Long-Short Portfolio: {get_portfolio_sharpe(ports):.2f}")
+
+
+def plot_alpha_decay(signals: pl.DataFrame, max_days: int = 7):
+    """
+    Calculates and plots the IC term structure (alpha decay) using a clean line graph.
+    """
+    ic_values = []
+    forward_days = list(range(1, max_days + 1))
+    
+
+    for k in forward_days:
+        target_col = f"ret_t+{k}"
+        df = (
+            signals.with_columns(
+                pl.col("ret").shift(-k).over("factor").alias(target_col)
+            )
+            .drop_nulls(subset=["signal", target_col])
+        )
+        
+        daily_ic = (
+            df.group_by("date")
+            .agg(pl.corr("signal", target_col, method="spearman").alias("ic"))
+            .drop_nulls(subset=["ic"])
+        )
+        
+        mean_ic = daily_ic.get_column("ic").mean()
+        ic_values.append(mean_ic)
+
+
+    plt.figure(figsize=(12, 6))
+
+    plt.plot(forward_days, ic_values, color="#4C72B0", 
+             linestyle='-', linewidth=2.5, markersize=8, label='Mean Rank IC')
+
+    plt.grid(True, linestyle='--', alpha=0.5, color='#CCCCCC')
+    plt.axhline(0, color="#333333", linewidth=1.5, linestyle="--")
+    
+    # Formatting
+    plt.title("Alpha Decay (IC Term Structure) - Weekly Horizon", fontsize=16, pad=20)
+    plt.xlabel("Forward Horizon (Days from Signal Generation)", fontsize=13)
+    plt.ylabel("Mean Rank IC", fontsize=13)
+    
+    # Clean up the y-axis ticks to avoid overlapping
+    y_min, y_max = min(ic_values), max(ic_values)
+    padding = (y_max - y_min) * 0.1
+    plt.ylim(y_min - padding, y_max + padding)
+    
+    plt.tight_layout()
+    plt.show()

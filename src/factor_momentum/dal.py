@@ -8,14 +8,14 @@ import sf_quant.data as sfd
 def get_factor_names() -> list[str]:    
     """Get factor names."""
     names = sfd.get_factor_names(type="style")
-    return [name for name in names if name not in ['USSLOWL_MOMENTUM', 'USSLOWL_BETA']]
+    return [name for name in sorted(names) if name not in ['USSLOWL_MOMENTUM', 'USSLOWL_BETA']]
 
 
 def get_factor_returns() -> pl.DataFrame:
     """Get factor returns data."""
 
     start = dt.date(2001,1,1) 
-    end = dt.date(2026,1,1)
+    end = dt.date(2025,1,1)
     factor_names = get_factor_names()
     factor_returns_raw = (sfd.load_factors(
         start, end, factor_names

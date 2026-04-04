@@ -2,6 +2,7 @@ import numpy as np
 import polars as pl
 
 from factor_momentum import construct_factor_covariance_matrix
+from scipy.linalg import orthogonal_procrustes
 
 
 class PCAObject:
@@ -24,6 +25,12 @@ class PCAObject:
             self.components_ = self.components_[:, :self.n_components]
             self.explained_variance_ = self.explained_variance_[:self.n_components]
 
+        # FIX: Enforce deterministic signs to prevent arbitrary eigenvector flipping
+        for i in range(self.components_.shape[1]):
+            max_idx = np.argmax(np.abs(self.components_[:, i]))
+            if self.components_[max_idx, i] < 0:
+                self.components_[:, i] *= -1
+
     @staticmethod
     def transform(components, X):
         # Center the data
@@ -38,49 +45,63 @@ class PCAEngine:
         self.n_components = n_components
         self.pca_object = PCAObject(n_components)
         self.states = {}
+        self.factor_names = None  # CRITICAL: Store exact factor order
 
     def fit_rolling(self, factor_returns: pl.DataFrame, window_size: int = 22):
-        """Fit the PCA model to the factor returns df. Adds a column for the fitted date as a key to the states dict."""
+        self.states = {}
+
+        prev_components = None
 
         dates_raw = factor_returns.get_column("date").unique().sort()
-        dates = [date for date, i in zip(dates_raw, np.arange(len(dates_raw))) if i%window_size == 0]
+        dates = [date for date, i in zip(dates_raw, np.arange(len(dates_raw))) if i % window_size == 0]
         
         for date in dates:
-            cov_mat = construct_factor_covariance_matrix(date_=date).drop("factor_1").to_numpy()
+            cov_df = construct_factor_covariance_matrix(date_=date).drop("factor_1")
+            
+            # CRITICAL: Capture factor names exactly as they appear in the cov matrix
+            if self.factor_names is None:
+                self.factor_names = cov_df.columns 
+                
+            cov_mat = cov_df.to_numpy()
             self.pca_object.fit_with_covariance_matrix(cov_mat)
-            self.states[date] = {"components": self.pca_object.components_, "explained_variance": self.pca_object.explained_variance_}
+            self.states[date] = {
+                "components": self.pca_object.components_, 
+                "explained_variance": self.pca_object.explained_variance_
+            }
 
-        # Package dates into new column
         dates_stack = pl.DataFrame({"date": dates}).with_columns(pl.col("date").alias("date_key"))
 
         return (
             factor_returns.join(dates_stack, on="date", how="left")
             .with_columns(
-                pl.col("date_key").forward_fill().over("factor")
+                # CRITICAL FIX: Forward fill, then shift by 1. 
+                # This ensures the cov matrix from Day T is only applied to returns on Day T+1 and beyond.
+                pl.col("date_key").forward_fill().shift(1).over("factor")
             )
+            .drop_nulls(subset=["date_key"]) # Drop the very first day which now has no prior cov matrix
         )
 
     def transform_all(self, fitted_factor_returns: pl.DataFrame) -> pl.DataFrame:
         date_keys = fitted_factor_returns.get_column("date_key").unique().sort()
-        
         pc_return_chunks = []
 
         for date in date_keys:
             factor_returns_chunk = fitted_factor_returns.filter(pl.col("date_key").eq(date))
             
-            X = (
+            # Pivot the dataframe
+            pivoted_df = (
                 factor_returns_chunk
                 .drop(["date_key", "lag_ret"])
                 .pivot(index="date", on="factor", values="ret")
                 .sort("date")
-                .drop("date")
-                .to_numpy()
             )
+            
+            # CRITICAL FIX: Select the columns in the EXACT order of the covariance matrix
+            X = pivoted_df.select(self.factor_names).to_numpy()
 
             Y = self.pca_object.transform(self.states[date]["components"], X)
 
-            # Package
-            dt_col = factor_returns_chunk.get_column("date").unique().sort()
+            dt_col = pivoted_df.get_column("date")
             renaming = {f"column_{i}": f"PC{i+1}" for i in range(Y.shape[1])}
 
             pc_return_chunks.append(
