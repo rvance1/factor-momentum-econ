@@ -15,8 +15,10 @@ class PlotConfig(pydantic.BaseModel):
     alpha: float = 0.7
 
 
-def plot_portfolios(ports: pl.DataFrame, config: PlotConfig = PlotConfig()) -> None:
+def plot_portfolios(portfolios: pl.DataFrame, config: PlotConfig = PlotConfig()) -> None:
 
+    ports = portfolios.fill_null(0)
+    
     plt.figure(figsize=config.figsize)
     plt.title(config.title)
 

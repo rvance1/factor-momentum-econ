@@ -64,8 +64,24 @@ class PCAEngine:
                 
             cov_mat = cov_df.to_numpy()
             self.pca_object.fit_with_covariance_matrix(cov_mat)
+
+            # Extract the raw eigenvectors computed by np.linalg.eigh
+            current_components = self.pca_object.components_
+
+            # PROCRUSTES FIX 2: Align current components to previous ones
+            if prev_components is not None:
+                # Find rotation matrix R that maps current to previous
+                R, scale = orthogonal_procrustes(current_components, prev_components)
+                
+                # Apply the rotation
+                current_components = current_components @ R
+            
+            # Update prev_components for the next date's loop
+            prev_components = current_components
+
+            # Save the ROTATED components into the state dictionary
             self.states[date] = {
-                "components": self.pca_object.components_, 
+                "components": current_components, 
                 "explained_variance": self.pca_object.explained_variance_
             }
 
@@ -74,11 +90,9 @@ class PCAEngine:
         return (
             factor_returns.join(dates_stack, on="date", how="left")
             .with_columns(
-                # CRITICAL FIX: Forward fill, then shift by 1. 
-                # This ensures the cov matrix from Day T is only applied to returns on Day T+1 and beyond.
                 pl.col("date_key").forward_fill().shift(1).over("factor")
             )
-            .drop_nulls(subset=["date_key"]) # Drop the very first day which now has no prior cov matrix
+            .drop_nulls(subset=["date_key"])
         )
 
     def transform_all(self, fitted_factor_returns: pl.DataFrame) -> pl.DataFrame:
