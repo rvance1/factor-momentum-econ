@@ -8,7 +8,7 @@ from .portfolio import get_portfolio_sharpe
 
 class PlotConfig(pydantic.BaseModel):
     title: str = "Factor Momentum Log Returns"
-    figsize: tuple[int, int] = (10, 4)
+    figsize: tuple[int, int] = (10, 6)
     winner_color: str = "g"
     loser_color: str = "r"
     long_short_color: str = "black"

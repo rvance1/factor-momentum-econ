@@ -47,7 +47,7 @@ class PCAEngine:
         self.states = {}
         self.factor_names = None  # CRITICAL: Store exact factor order
 
-    def fit_rolling(self, factor_returns: pl.DataFrame, window_size: int = 22):
+    def fit_rolling(self, factor_returns: pl.DataFrame, window_size: int = 22, procrustes: bool = True):
         self.states = {}
 
         prev_components = None
@@ -69,7 +69,7 @@ class PCAEngine:
             current_components = self.pca_object.components_
 
             # PROCRUSTES FIX 2: Align current components to previous ones
-            if prev_components is not None:
+            if prev_components is not None and procrustes:
                 # Find rotation matrix R that maps current to previous
                 R, scale = orthogonal_procrustes(current_components, prev_components)
                 

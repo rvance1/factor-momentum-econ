@@ -8,7 +8,12 @@ import sf_quant.data as sfd
 def get_factor_names() -> list[str]:    
     """Get factor names."""
     names = sfd.get_factor_names(type="style")
-    return [name for name in sorted(names) if name not in ['USSLOWL_MOMENTUM', 'USSLOWL_BETA']]
+    return [name for name in sorted(names) if name not in [
+        'USSLOWL_MOMENTUM', 
+        'USSLOWL_LTREVRSL',
+        'USSLOWL_RESVOL', 
+        #'USSLOWL_BETA',
+    ]]
 
 
 def get_factor_returns() -> pl.DataFrame:
@@ -40,6 +45,7 @@ def get_factor_returns() -> pl.DataFrame:
         pl.col("ret").shift(1).over("factor").alias("lag_ret")
     )
 )
+
 
 def construct_factor_covariance_matrix(date_: dt.date) -> pl.DataFrame:
     # Load
