@@ -1,8 +1,13 @@
 import polars as pl 
 import datetime as dt
 
-def construct_covariance_matrix(factor_returns: pl.DataFrame, lookback_window: int):
-    z_scored_returns = z_score_returns(factor_returns)
+
+def construct_covariance_matrix(factor_returns: pl.DataFrame, lookback_window: int, date: dt.date):
+    chunk = factor_returns.filter(
+        pl.col("date").is_between(date-dt.timedelta(days=lookback_window), date)
+    )
+    
+    z_scored_returns = z_score_returns(chunk)
 
     X = (
         z_scored_returns.drop("lag_ret")
@@ -16,7 +21,19 @@ def construct_covariance_matrix(factor_returns: pl.DataFrame, lookback_window: i
 
     n = X.shape[0]
 
-    return (X.T @ X) / n
+    return (X.T @ X) / (n - 1)
+
 
 def z_score_returns(factor_returns: pl.DataFrame) -> pl.DataFrame:
-    pass
+    return (
+        factor_returns.drop("lag_ret")
+            .with_columns(
+                pl.col("ret").mean().over("factor").alias("ret_mean"),
+                pl.col("ret").std().over("factor").alias("ret_std")
+            )
+            .with_columns(
+                ((pl.col("ret") - pl.col("ret_mean")) / pl.col("ret_std")).alias("z_score")
+            )
+            .drop(["ret_mean", "ret_std"])
+            
+    )
