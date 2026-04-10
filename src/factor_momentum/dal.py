@@ -42,7 +42,7 @@ def get_factor_returns() -> pl.DataFrame:
 
     # Lag
     .with_columns(
-        pl.col("ret").shift(1).over("factor").alias("lag_ret")
+        pl.col("ret").shift(2).over("factor").alias("lag_ret")
     )
 )
 

@@ -1,7 +1,8 @@
 import numpy as np
 import polars as pl
 
-from factor_momentum import construct_factor_covariance_matrix
+#from factor_momentum import construct_factor_covariance_matrix
+from .convariance_matrix import construct_covariance_matrix
 from scipy.linalg import orthogonal_procrustes
 
 
@@ -56,7 +57,13 @@ class PCAEngine:
         dates = [date for date, i in zip(dates_raw, np.arange(len(dates_raw))) if i % window_size == 0]
         
         for date in dates:
-            cov_df = construct_factor_covariance_matrix(date_=date).drop("factor_1")
+            cov_df_raw = construct_covariance_matrix(factor_returns, 600, date)
+
+            if cov_df_raw.is_empty():
+                print(f"DEBUG: skipped date {date}")
+                continue
+
+            cov_df = cov_df_raw.drop("factor_1")
             
             # CRITICAL: Capture factor names exactly as they appear in the cov matrix
             if self.factor_names is None:
@@ -85,7 +92,7 @@ class PCAEngine:
                 "explained_variance": self.pca_object.explained_variance_
             }
 
-        dates_stack = pl.DataFrame({"date": dates}).with_columns(pl.col("date").alias("date_key"))
+        dates_stack = pl.DataFrame({"date": list(self.states)}).with_columns(pl.col("date").alias("date_key"))
 
         return (
             factor_returns.join(dates_stack, on="date", how="left")
