@@ -1,5 +1,5 @@
 from .visuals import plot_portfolios, PlotConfig, plot_alpha_decay
-from .portfolio import construct_basic_portfolios, get_portfolio_sharpe
+from .portfolio import construct_basic_portfolios, get_portfolio_sharpe, get_ic
 
 version = 0.1
 __all__ = [
@@ -8,4 +8,5 @@ __all__ = [
     "construct_basic_portfolios",
     "get_portfolio_sharpe",
     "plot_alpha_decay",
+    "get_ic",
 ]

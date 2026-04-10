@@ -78,9 +78,9 @@ def plot_alpha_decay(signals: pl.DataFrame, max_days: int = 7):
     plt.axhline(0, color="#333333", linewidth=1.5, linestyle="--")
     
     # Formatting
-    plt.title("Alpha Decay (IC Term Structure) - Weekly Horizon", fontsize=16, pad=20)
+    plt.title("Alpha Decay (IC Term Structure)", fontsize=16, pad=20)
     plt.xlabel("Forward Horizon (Days from Signal Generation)", fontsize=13)
-    plt.ylabel("Mean Rank IC", fontsize=13)
+    plt.ylabel("Mean IC", fontsize=13)
     
     # Clean up the y-axis ticks to avoid overlapping
     y_min, y_max = min(ic_values), max(ic_values)
@@ -88,4 +88,14 @@ def plot_alpha_decay(signals: pl.DataFrame, max_days: int = 7):
     plt.ylim(y_min - padding, y_max + padding)
     
     plt.tight_layout()
+    plt.show()
+
+
+def plot_loadings(loadings, pc_index, highlight="earnyild"):
+    plt.figure(figsize=(12, 6))
+    plt.title(f"PC{pc_index+1}'s loadings over time")
+    plt.grid()
+    plt.plot(loadings["date"], loadings.drop("date"), alpha=0.3)
+    plt.plot(loadings["date"], loadings.select('earnyild'), color="black", label="earnyild weight")
+    plt.legend()
     plt.show()

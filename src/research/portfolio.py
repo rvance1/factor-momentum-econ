@@ -27,3 +27,29 @@ def get_portfolio_sharpe(portfolio: pl.DataFrame) -> float:
         .get_column("ls")
     )
     return returns_monthly.mean()*12/(returns_monthly.std()*np.sqrt(12))
+
+
+def get_ic(signals: pl.DataFrame, window_size: int, lookforward=0) -> pl.Series:
+    # Step 1: Calculate strictly forward-looking returns
+    df = (
+        signals.with_columns(
+            pl.col("ret")
+            .rolling_sum(window_size)
+            .shift(-(window_size+lookforward))
+            .over("factor")
+            .alias("next_ret")
+        )
+        .drop_nulls(subset=["signal", "next_ret"])
+    )
+    
+    # Step 2: Calculate CROSS-SECTIONAL Rank IC per day
+    daily_ic = (
+        df.group_by("date")
+        .agg(
+            pl.corr("signal", "next_ret", method="spearman").alias("ic")
+        )
+        .drop_nulls(subset=["ic"]) # Drop if a day has NaN correlation (e.g., no variance)
+    )
+    
+    # Step 3: Return the time-series mean of the daily ICs
+    return daily_ic.sort("date")
