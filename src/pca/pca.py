@@ -60,7 +60,6 @@ class PCAEngine:
             cov_df_raw = construct_covariance_matrix(factor_returns, 600, date)
 
             if cov_df_raw.is_empty():
-                print(f"DEBUG: skipped date {date}")
                 continue
 
             cov_df = cov_df_raw.drop("factor_1")

@@ -17,8 +17,7 @@ def construct_covariance_matrix(factor_returns: pl.DataFrame, lookback_window: i
     X = (
         z_scored_returns
         .pivot(on="factor", index="date")
-        .select(["date"] + factors)
-        .drop("date")
+        .select(factors)
         .to_numpy()
     )
 
