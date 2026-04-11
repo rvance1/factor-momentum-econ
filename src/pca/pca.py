@@ -57,7 +57,7 @@ class PCAEngine:
         dates = [date for date, i in zip(dates_raw, np.arange(len(dates_raw))) if i % window_size == 0]
         
         for date in dates:
-            cov_df_raw = construct_covariance_matrix(factor_returns, 600, date)
+            cov_df_raw = construct_covariance_matrix(factor_returns, 800, date)
 
             if cov_df_raw.is_empty():
                 continue

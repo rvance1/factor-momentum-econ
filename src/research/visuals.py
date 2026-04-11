@@ -97,5 +97,6 @@ def plot_loadings(loadings, pc_index, highlight="earnyild"):
     plt.grid()
     plt.plot(loadings["date"], loadings.drop("date"), alpha=0.3)
     plt.plot(loadings["date"], loadings.select('earnyild'), color="black", label="earnyild weight")
+    plt.axhline(0, color="#333333", linewidth=1.5, linestyle="--")
     plt.legend()
     plt.show()
