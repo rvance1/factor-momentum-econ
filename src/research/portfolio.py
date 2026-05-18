@@ -10,6 +10,7 @@ def construct_basic_portfolios(signals: pl.DataFrame) -> pl.DataFrame:
         .pivot(on="signal", index="date")
         .sort("date")
         .rename({"1":"winners", "-1":"losers"})
+        .fill_null(0)
         .with_columns(
             (pl.col("winners")-pl.col("losers")).alias("ls")
         )

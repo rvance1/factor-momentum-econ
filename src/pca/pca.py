@@ -1,7 +1,7 @@
 import numpy as np
 import polars as pl
 
-#from factor_momentum import construct_factor_covariance_matrix
+from factor_momentum import construct_factor_covariance_matrix
 from .convariance_matrix import construct_covariance_matrix
 from scipy.linalg import orthogonal_procrustes
 
@@ -57,7 +57,8 @@ class PCAEngine:
         dates = [date for date, i in zip(dates_raw, np.arange(len(dates_raw))) if i % window_size == 0]
         
         for date in dates:
-            cov_df_raw = construct_covariance_matrix(factor_returns, 800, date)
+            #cov_df_raw = construct_covariance_matrix(factor_returns, 800, date)
+            cov_df_raw = construct_factor_covariance_matrix(date)
 
             if cov_df_raw.is_empty():
                 continue
