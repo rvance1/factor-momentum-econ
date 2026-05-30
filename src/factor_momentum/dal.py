@@ -11,7 +11,7 @@ def get_factor_names() -> list[str]:
     return [name for name in sorted(names) if name not in [
         'USSLOWL_MOMENTUM', 
         'USSLOWL_LTREVRSL',
-        'USSLOWL_RESVOL', 
+        #'USSLOWL_RESVOL', 
         #'USSLOWL_BETA',
     ]]
 
