@@ -10,3 +10,9 @@ wheels/
 .venv
 
 .env
+
+
+# Other
+
+for_paper/
+dev/
